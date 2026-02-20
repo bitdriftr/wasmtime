@@ -437,8 +437,8 @@ impl Module for ObjectModule {
                     "Custom section not supported for TLS"
                 )));
             }
-            let (seg, sec) = &custom_segment_section.as_ref().unwrap();
-            self.object.add_section(
+            let (seg, sec, macho_section_type) = custom_segment_section.as_ref().unwrap();
+            let section = self.object.add_section(
                 seg.clone().into_bytes(),
                 sec.clone().into_bytes(),
                 if decl.writable {
@@ -448,7 +448,12 @@ impl Module for ObjectModule {
                 } else {
                     SectionKind::ReadOnlyDataWithRel
                 },
-            )
+            );
+            if *macho_section_type != 0 {
+                self.object.section_mut(section).flags =
+                    object::SectionFlags::MachO { flags: *macho_section_type };
+            }
+            section
         };
 
         let align = std::cmp::max(align.unwrap_or(1), self.isa.symbol_alignment());
